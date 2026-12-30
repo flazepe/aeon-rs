@@ -4,6 +4,7 @@ mod distrowatch;
 mod help;
 mod jisho;
 mod lyrics;
+mod scryfall;
 mod spotify;
 mod steam;
 mod time;
@@ -22,6 +23,7 @@ pub fn get_aeon_commands() -> Vec<&'static LazyLock<AeonCommand>> {
         &help::COMMAND,
         &jisho::COMMAND,
         &lyrics::COMMAND,
+        &scryfall::COMMAND,
         &spotify::COMMAND,
         &steam::COMMAND,
         &time::COMMAND,
@@ -38,6 +40,7 @@ pub fn get_slashook_commands() -> Vec<SlashookCommand> {
         help::get_slashook_command(),
         jisho::get_slashook_command(),
         lyrics::get_slashook_command(),
+        scryfall::get_slashook_command(),
         spotify::get_slashook_command(),
         steam::get_slashook_command(),
         time::get_slashook_command(),

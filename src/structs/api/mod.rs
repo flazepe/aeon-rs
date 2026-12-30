@@ -7,6 +7,7 @@ pub mod jisho;
 pub mod ordr;
 pub mod osu;
 pub mod piston;
+pub mod scryfall;
 pub mod spotify;
 pub mod steam;
 pub mod urban_dictionary;
