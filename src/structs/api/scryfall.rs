@@ -114,6 +114,9 @@ impl ScryfallQuery {
             .data
             .iter()
             .map(|result| {
+                // Remove tracking parameter from the URI
+                let scryfall_uri = result.scryfall_uri.replace("?utm_source=api", "");
+
                 // Construct our own image URL because sometimes the API doesn't return `image_uris` in one of the objects for some reason
                 let mut id_chars = result.id.chars();
                 let image_url = format!(
@@ -147,7 +150,7 @@ impl ScryfallQuery {
                 legalities += &format!("-# **Pauper:** {}\n", format_legality(&result.legalities.pauper));
                 legalities += &format!("-# **Penny:** {}", format_legality(&result.legalities.penny));
 
-                let title_text_display = TextDisplay::new(format!("### [{}]({})", result.name, result.scryfall_uri));
+                let title_text_display = TextDisplay::new(format!("### [{}]({})", result.name, scryfall_uri));
                 let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url));
                 let legalities_text_display = TextDisplay::new(legalities);
                 let container = Container::new()
