@@ -13,9 +13,18 @@ use std::sync::{Arc, LazyLock};
 pub static COMMAND: LazyLock<AeonCommand> = LazyLock::new(|| {
     AeonCommand::new("scryfall", &["scry"]).set_main(|ctx: Arc<AeonCommandContext>| async move {
         let query = ctx.get_string_arg("query", 0, true)?;
+        let show_prints = ctx.get_string_arg("show-prints", 0, true).unwrap_or_default().to_lowercase();
         let order = ctx.get_string_arg("order", 0, true).ok();
 
-        let query_params = ScryfallQueryParams { query, order: order.map(ScryfallOrder::from).unwrap_or_default() };
+        let query_params = ScryfallQueryParams {
+            query,
+            unique: match show_prints.as_str() {
+                "art" => ScryfallUnique::Art,
+                "prints" => ScryfallUnique::Prints,
+                _ => Default::default(),
+            },
+            order: order.map(ScryfallOrder::from).unwrap_or_default(),
+        };
         let results = Scryfall::query(query_params).await?;
 
         ctx.respond(results.format_pagination("scryfall").save().await?, false).await
@@ -35,6 +44,15 @@ pub fn get_slashook_command() -> SlashookCommand {
 				option_type = InteractionOptionType::STRING,
 				required = true,
 				autocomplete = true,
+			},
+			{
+				name = "show-prints",
+				description = "Whether to show prints instead of unique cards",
+				option_type = InteractionOptionType::STRING,
+				choices = [
+					ApplicationCommandOptionChoice::new("Unique Art Only", "art"),
+					ApplicationCommandOptionChoice::new("All Prints", "prints"),
+				],
 			},
 			{
 				name = "order",

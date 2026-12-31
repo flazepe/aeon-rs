@@ -171,7 +171,17 @@ pub struct ScryfallQueryParams {
     #[serde(rename = "q")]
     pub query: String,
 
+    pub unique: ScryfallUnique,
     pub order: ScryfallOrder,
+}
+
+#[derive(Serialize, Default, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum ScryfallUnique {
+    #[default]
+    Cards,
+    Art,
+    Prints,
 }
 
 #[derive(Serialize, Default, Debug)]
