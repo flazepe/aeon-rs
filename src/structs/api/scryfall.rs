@@ -197,16 +197,14 @@ impl ScryfallQuery {
                     ("Penny", &result.legalities.penny),
                 ]
                 .map(|(name, legality)| {
-                    format!(
-                        "{}  —  {}",
-                        name,
-                        match legality {
-                            ScryfallLegality::Legal => "Legal",
-                            ScryfallLegality::NotLegal => "Not Legal",
-                            ScryfallLegality::Restricted => "Restricted",
-                            ScryfallLegality::Banned => "Banned",
-                        },
-                    )
+                    let (emoji, label) = match legality {
+                        ScryfallLegality::Legal => ("🟢", "Legal"),
+                        ScryfallLegality::NotLegal => ("⚪", "Not Legal"),
+                        ScryfallLegality::Restricted => ("🟡", "Restricted"),
+                        ScryfallLegality::Banned => ("🔴", "Banned"),
+                    };
+
+                    format!("{emoji}  {name}  —  {label}")
                 })
                 .join("\n");
 
