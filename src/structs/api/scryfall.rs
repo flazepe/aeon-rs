@@ -30,9 +30,7 @@ impl Scryfall {
         Ok(results)
     }
 
-    pub async fn query<T: Display>(query: T, order: Option<ScryfallOrder>) -> Result<ScryfallQuery> {
-        let query_params = ScryfallQueryParams { query: query.to_string(), order: order.unwrap_or_default() };
-
+    pub async fn query(query_params: ScryfallQueryParams) -> Result<ScryfallQuery> {
         let mut results = REQWEST
             .get("https://api.scryfall.com/cards/search")
             .query(&query_params)
@@ -169,11 +167,11 @@ impl ScryfallQuery {
 }
 
 #[derive(Serialize, Debug)]
-struct ScryfallQueryParams {
+pub struct ScryfallQueryParams {
     #[serde(rename = "q")]
-    query: String,
+    pub query: String,
 
-    order: ScryfallOrder,
+    pub order: ScryfallOrder,
 }
 
 #[derive(Serialize, Default, Debug)]
@@ -215,7 +213,7 @@ impl Display for ScryfallOrder {
 
 impl From<String> for ScryfallOrder {
     fn from(value: String) -> Self {
-        let value = value.as_str().to_lowercase();
+        let value = value.to_lowercase();
 
         match value.as_str() {
             "name" => Self::Name,

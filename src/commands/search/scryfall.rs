@@ -1,5 +1,5 @@
 use crate::structs::{
-    api::scryfall::{Scryfall, ScryfallOrder},
+    api::scryfall::{Scryfall, ScryfallOrder, ScryfallQueryParams, ScryfallUnique},
     command::AeonCommand,
     command_context::{AeonCommandContext, AeonCommandInput},
 };
@@ -14,7 +14,9 @@ pub static COMMAND: LazyLock<AeonCommand> = LazyLock::new(|| {
     AeonCommand::new("scryfall", &["scry"]).set_main(|ctx: Arc<AeonCommandContext>| async move {
         let query = ctx.get_string_arg("query", 0, true)?;
         let order = ctx.get_string_arg("order", 0, true).ok();
-        let results = Scryfall::query(query, order.map(ScryfallOrder::from)).await?;
+
+        let query_params = ScryfallQueryParams { query, order: order.map(ScryfallOrder::from).unwrap_or_default() };
+        let results = Scryfall::query(query_params).await?;
 
         ctx.respond(results.format_pagination("scryfall").save().await?, false).await
     })
