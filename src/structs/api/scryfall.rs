@@ -152,10 +152,10 @@ impl ScryfallQuery {
 
                 let mut ranks = vec![];
                 if let Some(edhrec_rank) = &result.edhrec_rank {
-                    ranks.push(format!("EDHREC Rank  —  #{}", edhrec_rank.commas()));
+                    ranks.push(format!("EDHREC #{}", edhrec_rank.commas()));
                 }
                 if let Some(penny_rank) = &result.penny_rank {
-                    ranks.push(format!("Penny Dreadful Rank  —  #{}", penny_rank.commas()));
+                    ranks.push(format!("Penny Dreadful #{}", penny_rank.commas()));
                 }
 
                 let header_text = format!(
@@ -168,7 +168,7 @@ impl ScryfallQuery {
                     result.collector_number,
                     released_at,
                     released_at,
-                    if !ranks.is_empty() { format!("\n{}", ranks.join("  •  ")) } else { "".into() },
+                    if !ranks.is_empty() { format!("\nRank  —  {}", ranks.join("  •  ")) } else { "".into() },
                 );
 
                 // Construct our own image URL because sometimes the API doesn't return `image_uris` in one of the objects for some reason
@@ -227,7 +227,7 @@ impl ScryfallQuery {
                     prices.push(format!("€{} (Foil)", eur_foil.commas()));
                 }
                 if let Some(tix) = &result.prices.tix {
-                    prices.push(format!("TIX {}", tix.commas()));
+                    prices.push(format!("{} TIX", tix.commas()));
                 }
 
                 let mut footer_lines = vec![];
