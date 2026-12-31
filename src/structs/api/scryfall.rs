@@ -1,6 +1,7 @@
 use crate::{
     statics::{REQWEST, colors::PRIMARY_EMBED_COLOR},
     structs::pagination::Pagination,
+    traits::Commas,
 };
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -85,6 +86,9 @@ struct ScryfallCard {
     collector_number: String,
     legalities: ScryfallLegalities,
     released_at: NaiveDate,
+    edhrec_rank: Option<u64>,
+    penny_rank: Option<u64>,
+    prices: ScryfallPrices,
 }
 
 #[derive(Deserialize, Debug)]
@@ -112,6 +116,16 @@ enum ScryfallLegality {
     NotLegal,
     Restricted,
     Banned,
+}
+
+#[derive(Deserialize, Debug)]
+struct ScryfallPrices {
+    usd: Option<String>,
+    usd_foil: Option<String>,
+    usd_etched: Option<String>,
+    eur: Option<String>,
+    eur_foil: Option<String>,
+    tix: Option<String>,
 }
 
 impl ScryfallQuery {
@@ -163,6 +177,34 @@ impl ScryfallQuery {
                 })
                 .join("\n");
 
+                let mut ranks = vec![];
+                if let Some(edhrec_rank) = &result.edhrec_rank {
+                    ranks.push(format!("EDHREC Rank  —  #{}", edhrec_rank.commas()));
+                }
+                if let Some(penny_rank) = &result.penny_rank {
+                    ranks.push(format!("Penny Dreadful Rank  —  #{}", penny_rank.commas()));
+                }
+
+                let mut prices = vec![];
+                if let Some(usd) = &result.prices.usd {
+                    prices.push(format!("${}", usd.commas()));
+                }
+                if let Some(usd_foil) = &result.prices.usd_foil {
+                    prices.push(format!("${} (Foil)", usd_foil.commas()));
+                }
+                if let Some(usd_etched) = &result.prices.usd_etched {
+                    prices.push(format!("${} (Etched)", usd_etched.commas()));
+                }
+                if let Some(eur) = &result.prices.eur {
+                    prices.push(format!("€{}", eur.commas()));
+                }
+                if let Some(eur_foil) = &result.prices.eur_foil {
+                    prices.push(format!("€{} (Foil)", eur_foil.commas()));
+                }
+                if let Some(tix) = &result.prices.tix {
+                    prices.push(format!("TIX {}", tix.commas()));
+                }
+
                 let released_at = result.released_at.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc().timestamp();
 
                 let title_text_display = TextDisplay::new(format!(
@@ -175,7 +217,13 @@ impl ScryfallQuery {
                     result.collector_number,
                 ));
                 let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url).set_description(legalities));
-                let footer_text_display = TextDisplay::new(format!("-# Released on <t:{released_at}:D> (<t:{released_at}:R>)"));
+                let footer_text_display = TextDisplay::new(format!(
+                    "{}{}-# Released on <t:{}:D> (<t:{}:R>)",
+                    if !ranks.is_empty() { format!("-# {}\n", ranks.join("  •  ")) } else { "".into() },
+                    if !prices.is_empty() { format!("-# {}\n", prices.join("  •  ")) } else { "".into() },
+                    released_at,
+                    released_at,
+                ));
                 let container = Container::new()
                     .set_accent_color(PRIMARY_EMBED_COLOR)
                     .unwrap_or_default()
