@@ -129,29 +129,35 @@ impl ScryfallQuery {
                     result.id,
                 );
 
-                let format_legality = |legality: &ScryfallLegality| match legality {
-                    ScryfallLegality::Legal => "Legal",
-                    ScryfallLegality::NotLegal => "Not Legal",
-                    ScryfallLegality::Restricted => "Restricted",
-                    ScryfallLegality::Banned => "Banned",
-                };
-
-                let legalities = vec![
-                    format!("Standard  —  {}", format_legality(&result.legalities.standard)),
-                    format!("Pioneer  —  {}", format_legality(&result.legalities.pioneer)),
-                    format!("Modern  —  {}", format_legality(&result.legalities.modern)),
-                    format!("Legacy  —  {}", format_legality(&result.legalities.legacy)),
-                    format!("Vintage  —  {}", format_legality(&result.legalities.vintage)),
-                    format!("Commander  —  {}", format_legality(&result.legalities.commander)),
-                    format!("Oathbreaker  —  {}", format_legality(&result.legalities.oathbreaker)),
-                    format!("Alchemy  —  {}", format_legality(&result.legalities.alchemy)),
-                    format!("Historic  —  {}", format_legality(&result.legalities.historic)),
-                    format!("Brawl  —  {}", format_legality(&result.legalities.brawl)),
-                    format!("Comp. Brawl  —  {}", format_legality(&result.legalities.competitivebrawl)),
-                    format!("Timeless  —  {}", format_legality(&result.legalities.timeless)),
-                    format!("Pauper  —  {}", format_legality(&result.legalities.pauper)),
-                    format!("Penny  —  {}", format_legality(&result.legalities.penny)),
-                ];
+                let legalities = [
+                    ("Standard", &result.legalities.standard),
+                    ("Pioneer", &result.legalities.pioneer),
+                    ("Modern", &result.legalities.modern),
+                    ("Legacy", &result.legalities.legacy),
+                    ("Vintage", &result.legalities.vintage),
+                    ("Commander", &result.legalities.commander),
+                    ("Oathbreaker", &result.legalities.oathbreaker),
+                    ("Alchemy", &result.legalities.alchemy),
+                    ("Historic", &result.legalities.historic),
+                    ("Brawl", &result.legalities.brawl),
+                    ("Comp. Brawl", &result.legalities.competitivebrawl),
+                    ("Timeless", &result.legalities.timeless),
+                    ("Pauper", &result.legalities.pauper),
+                    ("Penny", &result.legalities.penny),
+                ]
+                .map(|(name, legality)| {
+                    format!(
+                        "{}  —  {}",
+                        name,
+                        match legality {
+                            ScryfallLegality::Legal => "Legal",
+                            ScryfallLegality::NotLegal => "Not Legal",
+                            ScryfallLegality::Restricted => "Restricted",
+                            ScryfallLegality::Banned => "Banned",
+                        },
+                    )
+                })
+                .join("\n");
 
                 let title_text_display = TextDisplay::new(format!(
                     "### [{}]({})  •  [{} ({})]({})  —  #{}",
@@ -162,7 +168,7 @@ impl ScryfallQuery {
                     scryfall_set_uri,
                     result.collector_number,
                 ));
-                let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url).set_description(legalities.join("\n")));
+                let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url).set_description(legalities));
                 let container = Container::new()
                     .set_accent_color(PRIMARY_EMBED_COLOR)
                     .unwrap_or_default()
