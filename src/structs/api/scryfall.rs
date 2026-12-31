@@ -136,22 +136,22 @@ impl ScryfallQuery {
                     ScryfallLegality::Banned => "Banned",
                 };
 
-                let mut legalities = String::new();
-
-                legalities += &format!("-# **Standard:** {}\n", format_legality(&result.legalities.standard));
-                legalities += &format!("-# **Pioneer:** {}\n", format_legality(&result.legalities.pioneer));
-                legalities += &format!("-# **Modern:** {}\n", format_legality(&result.legalities.modern));
-                legalities += &format!("-# **Legacy:** {}\n", format_legality(&result.legalities.legacy));
-                legalities += &format!("-# **Vintage:** {}\n", format_legality(&result.legalities.vintage));
-                legalities += &format!("-# **Commander:** {}\n", format_legality(&result.legalities.commander));
-                legalities += &format!("-# **Oathbreaker:** {}\n", format_legality(&result.legalities.oathbreaker));
-                legalities += &format!("-# **Alchemy:** {}\n", format_legality(&result.legalities.alchemy));
-                legalities += &format!("-# **Historic:** {}\n", format_legality(&result.legalities.historic));
-                legalities += &format!("-# **Brawl:** {}\n", format_legality(&result.legalities.brawl));
-                legalities += &format!("-# **Comp. Brawl:** {}\n", format_legality(&result.legalities.competitivebrawl));
-                legalities += &format!("-# **Timeless:** {}\n", format_legality(&result.legalities.timeless));
-                legalities += &format!("-# **Pauper:** {}\n", format_legality(&result.legalities.pauper));
-                legalities += &format!("-# **Penny:** {}", format_legality(&result.legalities.penny));
+                let legalities = vec![
+                    format!("Standard  —  {}", format_legality(&result.legalities.standard)),
+                    format!("Pioneer  —  {}", format_legality(&result.legalities.pioneer)),
+                    format!("Modern  —  {}", format_legality(&result.legalities.modern)),
+                    format!("Legacy  —  {}", format_legality(&result.legalities.legacy)),
+                    format!("Vintage  —  {}", format_legality(&result.legalities.vintage)),
+                    format!("Commander  —  {}", format_legality(&result.legalities.commander)),
+                    format!("Oathbreaker  —  {}", format_legality(&result.legalities.oathbreaker)),
+                    format!("Alchemy  —  {}", format_legality(&result.legalities.alchemy)),
+                    format!("Historic  —  {}", format_legality(&result.legalities.historic)),
+                    format!("Brawl  —  {}", format_legality(&result.legalities.brawl)),
+                    format!("Comp. Brawl  —  {}", format_legality(&result.legalities.competitivebrawl)),
+                    format!("Timeless  —  {}", format_legality(&result.legalities.timeless)),
+                    format!("Pauper  —  {}", format_legality(&result.legalities.pauper)),
+                    format!("Penny  —  {}", format_legality(&result.legalities.penny)),
+                ];
 
                 let title_text_display = TextDisplay::new(format!(
                     "### [{}]({})  •  [{} ({})]({})  —  #{}",
@@ -162,14 +162,12 @@ impl ScryfallQuery {
                     scryfall_set_uri,
                     result.collector_number,
                 ));
-                let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url));
-                let legalities_text_display = TextDisplay::new(legalities);
+                let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url).set_description(legalities.join("\n")));
                 let container = Container::new()
                     .set_accent_color(PRIMARY_EMBED_COLOR)
                     .unwrap_or_default()
                     .add_component(title_text_display)
-                    .add_component(media_gallery)
-                    .add_component(legalities_text_display);
+                    .add_component(media_gallery);
 
                 Components::empty().add_component(container).0
             })
