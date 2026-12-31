@@ -89,6 +89,9 @@ struct ScryfallCard {
     edhrec_rank: Option<u64>,
     penny_rank: Option<u64>,
     prices: ScryfallPrices,
+
+    #[serde(default)]
+    purchase_uris: Option<ScryfallPurchaseUris>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -128,6 +131,13 @@ struct ScryfallPrices {
     tix: Option<String>,
 }
 
+#[derive(Deserialize, Debug)]
+struct ScryfallPurchaseUris {
+    tcgplayer: String,
+    cardmarket: String,
+    cardhoarder: String,
+}
+
 impl ScryfallQuery {
     pub fn format_pagination<T: Display>(&self, command: T) -> Pagination {
         let pages = self
@@ -137,6 +147,29 @@ impl ScryfallQuery {
                 // Remove tracking parameter from URIs
                 let scryfall_uri = result.scryfall_uri.replace("?utm_source=api", "");
                 let scryfall_set_uri = result.scryfall_set_uri.replace("?utm_source=api", "");
+
+                let released_at = result.released_at.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc().timestamp();
+
+                let mut ranks = vec![];
+                if let Some(edhrec_rank) = &result.edhrec_rank {
+                    ranks.push(format!("EDHREC Rank  —  #{}", edhrec_rank.commas()));
+                }
+                if let Some(penny_rank) = &result.penny_rank {
+                    ranks.push(format!("Penny Dreadful Rank  —  #{}", penny_rank.commas()));
+                }
+
+                let header_text = format!(
+                    "### [{}]({})  •  [{} ({})]({})  —  #{}\nReleased on <t:{}:D> (<t:{}:R>){}",
+                    result.name,
+                    scryfall_uri,
+                    result.set_name,
+                    result.set.to_uppercase(),
+                    scryfall_set_uri,
+                    result.collector_number,
+                    released_at,
+                    released_at,
+                    if !ranks.is_empty() { format!("\n{}", ranks.join("  •  ")) } else { "".into() },
+                );
 
                 // Construct our own image URL because sometimes the API doesn't return `image_uris` in one of the objects for some reason
                 let mut id_chars = result.id.chars();
@@ -177,14 +210,6 @@ impl ScryfallQuery {
                 })
                 .join("\n");
 
-                let mut ranks = vec![];
-                if let Some(edhrec_rank) = &result.edhrec_rank {
-                    ranks.push(format!("EDHREC Rank  —  #{}", edhrec_rank.commas()));
-                }
-                if let Some(penny_rank) = &result.penny_rank {
-                    ranks.push(format!("Penny Dreadful Rank  —  #{}", penny_rank.commas()));
-                }
-
                 let mut prices = vec![];
                 if let Some(usd) = &result.prices.usd {
                     prices.push(format!("${}", usd.commas()));
@@ -205,31 +230,35 @@ impl ScryfallQuery {
                     prices.push(format!("TIX {}", tix.commas()));
                 }
 
-                let released_at = result.released_at.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc().timestamp();
+                let mut footer_lines = vec![];
+                if !prices.is_empty() {
+                    footer_lines.push(format!("-# Price  —  {}", prices.join("  •  ")))
+                }
+                if let Some(purchase_uris) = &result.purchase_uris {
+                    footer_lines.push(format!(
+                        "-# Purchase  —  {}",
+                        [
+                            ("TCGplayer", &purchase_uris.tcgplayer),
+                            ("Cardmarket", &purchase_uris.cardmarket),
+                            ("Cardhoarder", &purchase_uris.cardhoarder),
+                        ]
+                        .map(|(name, uri)| format!("[{name}]({uri})"))
+                        .join("  •  "),
+                    ))
+                }
 
-                let title_text_display = TextDisplay::new(format!(
-                    "### [{}]({})  •  [{} ({})]({})  —  #{}",
-                    result.name,
-                    scryfall_uri,
-                    result.set_name,
-                    result.set.to_uppercase(),
-                    scryfall_set_uri,
-                    result.collector_number,
-                ));
+                let header_text_display = TextDisplay::new(header_text);
                 let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url).set_description(legalities));
-                let footer_text_display = TextDisplay::new(format!(
-                    "{}{}-# Released on <t:{}:D> (<t:{}:R>)",
-                    if !ranks.is_empty() { format!("-# {}\n", ranks.join("  •  ")) } else { "".into() },
-                    if !prices.is_empty() { format!("-# {}\n", prices.join("  •  ")) } else { "".into() },
-                    released_at,
-                    released_at,
-                ));
-                let container = Container::new()
+                let mut container = Container::new()
                     .set_accent_color(PRIMARY_EMBED_COLOR)
                     .unwrap_or_default()
-                    .add_component(title_text_display)
-                    .add_component(media_gallery)
-                    .add_component(footer_text_display);
+                    .add_component(header_text_display)
+                    .add_component(media_gallery);
+
+                if !footer_lines.is_empty() {
+                    let footer_text_display = TextDisplay::new(footer_lines.join("\n"));
+                    container = container.add_component(footer_text_display);
+                }
 
                 Components::empty().add_component(container).0
             })
