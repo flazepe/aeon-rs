@@ -168,7 +168,7 @@ impl ScryfallQuery {
                     result.collector_number,
                     released_at,
                     released_at,
-                    if !ranks.is_empty() { format!("\nRank  —  {}", ranks.join("  •  ")) } else { "".into() },
+                    if !ranks.is_empty() { format!("\n-# {}", ranks.join("  •  ")) } else { "".into() },
                 );
 
                 // Construct our own image URL because sometimes the API doesn't return `image_uris` in one of the objects for some reason
@@ -232,11 +232,11 @@ impl ScryfallQuery {
 
                 let mut footer_lines = vec![];
                 if !prices.is_empty() {
-                    footer_lines.push(format!("-# Price  —  {}", prices.join("  •  ")))
+                    footer_lines.push(format!("-# {}", prices.join("  •  ")))
                 }
                 if let Some(purchase_uris) = &result.purchase_uris {
                     footer_lines.push(format!(
-                        "-# Purchase  —  {}",
+                        "-# {}",
                         [
                             ("TCGplayer", &purchase_uris.tcgplayer),
                             ("Cardmarket", &purchase_uris.cardmarket),
