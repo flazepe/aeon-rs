@@ -76,6 +76,10 @@ struct ScryfallCard {
     name: String,
     id: String,
     scryfall_uri: String,
+    set_name: String,
+    set: String,
+    scryfall_set_uri: String,
+    collector_number: String,
     legalities: ScryfallLegalities,
 }
 
@@ -112,8 +116,9 @@ impl ScryfallQuery {
             .data
             .iter()
             .map(|result| {
-                // Remove tracking parameter from the URI
+                // Remove tracking parameter from URIs
                 let scryfall_uri = result.scryfall_uri.replace("?utm_source=api", "");
+                let scryfall_set_uri = result.scryfall_set_uri.replace("?utm_source=api", "");
 
                 // Construct our own image URL because sometimes the API doesn't return `image_uris` in one of the objects for some reason
                 let mut id_chars = result.id.chars();
@@ -148,7 +153,15 @@ impl ScryfallQuery {
                 legalities += &format!("-# **Pauper:** {}\n", format_legality(&result.legalities.pauper));
                 legalities += &format!("-# **Penny:** {}", format_legality(&result.legalities.penny));
 
-                let title_text_display = TextDisplay::new(format!("### [{}]({})", result.name, scryfall_uri));
+                let title_text_display = TextDisplay::new(format!(
+                    "### [{}]({})  •  [{} ({})]({})  —  #{}",
+                    result.name,
+                    scryfall_uri,
+                    result.set_name,
+                    result.set.to_uppercase(),
+                    scryfall_set_uri,
+                    result.collector_number,
+                ));
                 let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url));
                 let legalities_text_display = TextDisplay::new(legalities);
                 let container = Container::new()
