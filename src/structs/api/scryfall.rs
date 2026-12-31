@@ -4,7 +4,10 @@ use crate::{
 };
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
-use slashook::structs::components::{Component, Components, Container, MediaGallery, MediaGalleryItem, TextDisplay};
+use slashook::{
+    chrono::NaiveDate,
+    structs::components::{Component, Components, Container, MediaGallery, MediaGalleryItem, TextDisplay},
+};
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
 pub struct Scryfall;
@@ -81,6 +84,7 @@ struct ScryfallCard {
     scryfall_set_uri: String,
     collector_number: String,
     legalities: ScryfallLegalities,
+    released_at: NaiveDate,
 }
 
 #[derive(Deserialize, Debug)]
@@ -159,6 +163,8 @@ impl ScryfallQuery {
                 })
                 .join("\n");
 
+                let released_at = result.released_at.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc().timestamp();
+
                 let title_text_display = TextDisplay::new(format!(
                     "### [{}]({})  •  [{} ({})]({})  —  #{}",
                     result.name,
@@ -169,11 +175,13 @@ impl ScryfallQuery {
                     result.collector_number,
                 ));
                 let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url).set_description(legalities));
+                let footer_text_display = TextDisplay::new(format!("-# Released on <t:{released_at}:D> (<t:{released_at}:R>)"));
                 let container = Container::new()
                     .set_accent_color(PRIMARY_EMBED_COLOR)
                     .unwrap_or_default()
                     .add_component(title_text_display)
-                    .add_component(media_gallery);
+                    .add_component(media_gallery)
+                    .add_component(footer_text_display);
 
                 Components::empty().add_component(container).0
             })
