@@ -81,7 +81,6 @@ pub struct ScryfallQuery {
 #[derive(Deserialize, Debug)]
 struct ScryfallCard {
     name: String,
-    id: String,
     scryfall_uri: String,
     set_name: String,
     set: String,
@@ -89,7 +88,9 @@ struct ScryfallCard {
     collector_number: String,
     legalities: ScryfallLegalities,
     released_at: NaiveDate,
+    card_faces: Option<Vec<ScryfallCardFace>>,
     oracle_text: Option<String>,
+    image_uris: Option<ScryfallCardImageUris>,
     edhrec_rank: Option<u64>,
     penny_rank: Option<u64>,
     prices: ScryfallPrices,
@@ -123,6 +124,18 @@ enum ScryfallLegality {
     NotLegal,
     Restricted,
     Banned,
+}
+
+#[derive(Deserialize, Debug)]
+struct ScryfallCardFace {
+    name: String,
+    oracle_text: Option<String>,
+    image_uris: Option<ScryfallCardImageUris>,
+}
+
+#[derive(Deserialize, Debug)]
+struct ScryfallCardImageUris {
+    display: String,
 }
 
 #[derive(Deserialize, Debug)]
@@ -173,15 +186,6 @@ impl ScryfallQuery {
                     released_at,
                     released_at,
                     if !ranks.is_empty() { format!("\n-# {}", ranks.join("  •  ")) } else { "".into() },
-                );
-
-                // Construct our own image URL because sometimes the API doesn't return `image_uris` in one of the objects for some reason
-                let mut id_chars = result.id.chars();
-                let image_url = format!(
-                    "https://cards.scryfall.io/display/front/{}/{}/{}.webp",
-                    id_chars.next().unwrap_or_default(),
-                    id_chars.next().unwrap_or_default(),
-                    result.id,
                 );
 
                 let emojis = EMOJIS.get().unwrap();
@@ -269,8 +273,27 @@ impl ScryfallQuery {
                     container = container.add_component(header_text_display);
                 }
 
-                let item_description = result.oracle_text.as_deref().unwrap_or(&result.name);
-                let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url).set_description(item_description));
+                let mut media_gallery = MediaGallery::new();
+
+                let create_item = |name: &String, oracle_text: &Option<String>, image_uris: &ScryfallCardImageUris| {
+                    let item_description = oracle_text.as_deref().unwrap_or(name);
+                    MediaGalleryItem::new(&image_uris.display).set_description(item_description)
+                };
+
+                if let Some(image_uris) = &result.image_uris {
+                    let item = create_item(&result.name, &result.oracle_text, image_uris);
+                    media_gallery = media_gallery.add_item(item);
+                }
+
+                if let Some(card_faces) = &result.card_faces {
+                    for card_face in card_faces {
+                        if let Some(image_uris) = &card_face.image_uris {
+                            let item = create_item(&card_face.name, &card_face.oracle_text, image_uris);
+                            media_gallery = media_gallery.add_item(item);
+                        }
+                    }
+                }
+
                 container = container.add_component(media_gallery);
 
                 let legalities_text_display = TextDisplay::new(legalities);
