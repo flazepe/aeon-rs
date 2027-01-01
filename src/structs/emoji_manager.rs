@@ -11,7 +11,7 @@ use std::{
 };
 use tracing::info;
 
-const LAST_UPDATED_TIMESTAMP: u32 = 1791709609;
+const LAST_UPDATED_TIMESTAMP: u32 = 1798800272;
 
 #[derive(Default, Debug)]
 pub struct EmojiManager {

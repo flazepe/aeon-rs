@@ -1,5 +1,5 @@
 use crate::{
-    statics::{REQWEST, colors::PRIMARY_EMBED_COLOR},
+    statics::{EMOJIS, REQWEST, colors::PRIMARY_EMBED_COLOR},
     structs::pagination::Pagination,
     traits::Commas,
 };
@@ -7,7 +7,10 @@ use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use slashook::{
     chrono::NaiveDate,
-    structs::components::{Component, Components, Container, MediaGallery, MediaGalleryItem, TextDisplay},
+    structs::components::{
+        Collapsible, CollapsibleItem, Component, Components, Container, MediaGallery, MediaGalleryItem, MenuActionItem,
+        MenuActionItemStyle, OverflowMenu, OverflowMenuGroup, Section, TextDisplay,
+    },
 };
 use std::fmt::{Display, Formatter, Result as FmtResult};
 
@@ -86,6 +89,7 @@ struct ScryfallCard {
     collector_number: String,
     legalities: ScryfallLegalities,
     released_at: NaiveDate,
+    oracle_text: Option<String>,
     edhrec_rank: Option<u64>,
     penny_rank: Option<u64>,
     prices: ScryfallPrices,
@@ -180,6 +184,7 @@ impl ScryfallQuery {
                     result.id,
                 );
 
+                let emojis = EMOJIS.get().unwrap();
                 let legalities = [
                     ("Standard", &result.legalities.standard),
                     ("Pioneer", &result.legalities.pioneer),
@@ -196,15 +201,15 @@ impl ScryfallQuery {
                     ("Pauper", &result.legalities.pauper),
                     ("Penny", &result.legalities.penny),
                 ]
-                .map(|(name, legality)| {
-                    let (emoji, label) = match legality {
-                        ScryfallLegality::Legal => ("🟢", "Legal"),
-                        ScryfallLegality::NotLegal => ("⚪", "Not Legal"),
-                        ScryfallLegality::Restricted => ("🟡", "Restricted"),
-                        ScryfallLegality::Banned => ("🔴", "Banned"),
+                .map(|(legality_type, legality)| {
+                    let (emoji_name, emoji_fallback, legality_label) = match legality {
+                        ScryfallLegality::Legal => ("aeon_circle_green", "🟢", "Legal"),
+                        ScryfallLegality::NotLegal => ("aeon_circle_white", "⚪", "Not Legal"),
+                        ScryfallLegality::Restricted => ("aeon_circle_orange", "🟡", "Restricted"),
+                        ScryfallLegality::Banned => ("aeon_circle_red", "🔴", "Banned"),
                     };
 
-                    format!("{emoji}  {name}  —  {label}")
+                    format!("{}  {}  —  {}", emojis.get(emoji_name, emoji_fallback).mention(), legality_type, legality_label)
                 })
                 .join("\n");
 
@@ -228,35 +233,52 @@ impl ScryfallQuery {
                     prices.push(format!("{} TIX", tix.commas()));
                 }
 
-                let mut footer_lines = vec![];
-                if !prices.is_empty() {
-                    footer_lines.push(format!("-# {}", prices.join("  •  ")))
-                }
-                if let Some(purchase_uris) = &result.purchase_uris {
-                    footer_lines.push(format!(
-                        "-# {}",
-                        [
-                            ("TCGplayer", &purchase_uris.tcgplayer),
-                            ("Cardmarket", &purchase_uris.cardmarket),
-                            ("Cardhoarder", &purchase_uris.cardhoarder),
-                        ]
-                        .map(|(name, uri)| format!("[{name}]({uri})"))
-                        .join("  •  "),
-                    ))
-                }
+                let mut container = Container::new().set_accent_color(PRIMARY_EMBED_COLOR).unwrap_or_default();
 
                 let header_text_display = TextDisplay::new(header_text);
-                let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url).set_description(legalities));
-                let mut container = Container::new()
-                    .set_accent_color(PRIMARY_EMBED_COLOR)
-                    .unwrap_or_default()
-                    .add_component(header_text_display)
-                    .add_component(media_gallery);
 
-                if !footer_lines.is_empty() {
-                    let footer_text_display = TextDisplay::new(footer_lines.join("\n"));
-                    container = container.add_component(footer_text_display);
+                if let Some(purchase_uris) = &result.purchase_uris {
+                    let mut overflow_menu = OverflowMenu::new();
+
+                    if !prices.is_empty() {
+                        let mut overflow_menu_group = OverflowMenuGroup::new();
+
+                        for (index, price) in prices.iter().enumerate() {
+                            let menu_action_item = MenuActionItem::new(price).set_id("scryfall", index).set_disabled(true);
+                            overflow_menu_group = overflow_menu_group.add_item(menu_action_item);
+                        }
+
+                        overflow_menu = overflow_menu.add_group(overflow_menu_group);
+                    }
+
+                    let items = [
+                        ("TCGplayer", &purchase_uris.tcgplayer),
+                        ("Cardmarket", &purchase_uris.cardmarket),
+                        ("Cardhoarder", &purchase_uris.cardhoarder),
+                    ]
+                    .iter()
+                    .map(|(site, url)| MenuActionItem::new(site).set_style(MenuActionItemStyle::LINK).set_url(url))
+                    .collect();
+
+                    let overflow_menu_group = OverflowMenuGroup::new().set_label("Purchase").set_items(items);
+                    overflow_menu = overflow_menu.add_group(overflow_menu_group);
+
+                    let header_section = Section::new().add_component(header_text_display).set_accessory(overflow_menu);
+                    container = container.add_component(header_section);
+                } else {
+                    container = container.add_component(header_text_display);
                 }
+
+                let item_description = result.oracle_text.as_deref().unwrap_or(&result.name);
+                let media_gallery = MediaGallery::new().add_item(MediaGalleryItem::new(image_url).set_description(item_description));
+                container = container.add_component(media_gallery);
+
+                let legalities_text_display = TextDisplay::new(legalities);
+                let collapsible_item = CollapsibleItem::new("Legalities")
+                    .set_description("Show this card's legalities")
+                    .add_component(legalities_text_display);
+                let collapsible = Collapsible::new().add_item(collapsible_item);
+                container = container.add_component(collapsible);
 
                 Components::empty().add_component(container).0
             })
