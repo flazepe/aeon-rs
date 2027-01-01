@@ -97,11 +97,13 @@ pub fn get_slashook_command() -> SlashookCommand {
                         name = "avatar",
                         description = "The avatar to set",
                         option_type = InteractionOptionType::ATTACHMENT,
+                        file_types = ["image"],
                     },
                     {
                         name = "banner",
                         description = "The banner to set",
                         option_type = InteractionOptionType::ATTACHMENT,
+                        file_types = ["image"],
                     },
                     {
                         name = "nickname",
