@@ -245,17 +245,16 @@ impl ScryfallQuery {
                     let mut overflow_menu = OverflowMenu::new();
 
                     if !prices.is_empty() {
-                        let mut overflow_menu_group = OverflowMenuGroup::new();
-
-                        for (index, price) in prices.iter().enumerate() {
-                            let menu_action_item = MenuActionItem::new(price).set_id("scryfall", index).set_disabled(true);
-                            overflow_menu_group = overflow_menu_group.add_item(menu_action_item);
-                        }
-
+                        let menu_action_items = prices
+                            .iter()
+                            .enumerate()
+                            .map(|(index, price)| MenuActionItem::new(price).set_id("scryfall", index).set_disabled(true))
+                            .collect();
+                        let overflow_menu_group = OverflowMenuGroup::new().set_items(menu_action_items);
                         overflow_menu = overflow_menu.add_group(overflow_menu_group);
                     }
 
-                    let items = [
+                    let menu_action_items = [
                         ("TCGplayer", &purchase_uris.tcgplayer),
                         ("Cardmarket", &purchase_uris.cardmarket),
                         ("Cardhoarder", &purchase_uris.cardhoarder),
@@ -263,8 +262,7 @@ impl ScryfallQuery {
                     .iter()
                     .map(|(site, url)| MenuActionItem::new(site).set_style(MenuActionItemStyle::LINK).set_url(url))
                     .collect();
-
-                    let overflow_menu_group = OverflowMenuGroup::new().set_label("Purchase").set_items(items);
+                    let overflow_menu_group = OverflowMenuGroup::new().set_label("Purchase").set_items(menu_action_items);
                     overflow_menu = overflow_menu.add_group(overflow_menu_group);
 
                     let header_section = Section::new().add_component(header_text_display).set_accessory(overflow_menu);
@@ -275,20 +273,20 @@ impl ScryfallQuery {
 
                 let mut media_gallery = MediaGallery::new();
 
-                let create_item = |name: &String, oracle_text: &Option<String>, image_uris: &ScryfallCardImageUris| {
+                let create_media_gallery_item = |name: &String, oracle_text: &Option<String>, image_uris: &ScryfallCardImageUris| {
                     let item_description = oracle_text.as_deref().unwrap_or(name);
                     MediaGalleryItem::new(&image_uris.display).set_description(item_description)
                 };
 
                 if let Some(image_uris) = &result.image_uris {
-                    let item = create_item(&result.name, &result.oracle_text, image_uris);
+                    let item = create_media_gallery_item(&result.name, &result.oracle_text, image_uris);
                     media_gallery = media_gallery.add_item(item);
                 }
 
                 if let Some(card_faces) = &result.card_faces {
                     for card_face in card_faces {
                         if let Some(image_uris) = &card_face.image_uris {
-                            let item = create_item(&card_face.name, &card_face.oracle_text, image_uris);
+                            let item = create_media_gallery_item(&card_face.name, &card_face.oracle_text, image_uris);
                             media_gallery = media_gallery.add_item(item);
                         }
                     }
