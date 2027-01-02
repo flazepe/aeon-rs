@@ -162,8 +162,8 @@ impl ScryfallQuery {
             .iter()
             .map(|result| {
                 // Remove tracking parameter from URIs
-                let scryfall_uri = result.scryfall_uri.replace("?utm_source=api", "");
-                let scryfall_set_uri = result.scryfall_set_uri.replace("?utm_source=api", "");
+                let scryfall_uri = result.scryfall_uri.split('?').next().unwrap_or_default();
+                let scryfall_set_uri = result.scryfall_set_uri.split('?').next().unwrap_or_default();
 
                 let released_at = result.released_at.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc().timestamp();
 
