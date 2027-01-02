@@ -167,13 +167,13 @@ impl ScryfallQuery {
 
                 let released_at = result.released_at.and_hms_opt(0, 0, 0).unwrap_or_default().and_utc().timestamp();
 
-                let mut ranks = vec![];
-                if let Some(edhrec_rank) = &result.edhrec_rank {
-                    ranks.push(format!("EDHREC #{}", edhrec_rank.commas()));
-                }
-                if let Some(penny_rank) = &result.penny_rank {
-                    ranks.push(format!("Penny Dreadful #{}", penny_rank.commas()));
-                }
+                let mut ranks = [
+                    result.edhrec_rank.as_ref().map(|edhrec_rank| format!("EDHREC #{}", edhrec_rank.commas())),
+                    result.penny_rank.as_ref().map(|penny_rank| format!("Penny Dreadful #{}", penny_rank.commas())),
+                ]
+                .into_iter()
+                .flatten()
+                .peekable();
 
                 let header_text = format!(
                     "### [{}]({})  •  [{} ({})]({})  —  #{}\nReleased on <t:{}:D> (<t:{}:R>){}",
@@ -185,7 +185,7 @@ impl ScryfallQuery {
                     result.collector_number,
                     released_at,
                     released_at,
-                    if !ranks.is_empty() { format!("\n-# {}", ranks.join("  •  ")) } else { "".into() },
+                    if ranks.peek().is_some() { format!("\n-# {}", ranks.collect::<Vec<String>>().join("  •  ")) } else { "".into() },
                 );
 
                 let emojis = EMOJIS.get().unwrap();
@@ -212,30 +212,22 @@ impl ScryfallQuery {
                         ScryfallLegality::Restricted => ("aeon_circle_orange", "🟡", "Restricted"),
                         ScryfallLegality::Banned => ("aeon_circle_red", "🔴", "Banned"),
                     };
-
-                    format!("{}  {}  —  {}", emojis.get(emoji_name, emoji_fallback).mention(), legality_type, legality_label)
+                    let emoji_mention = emojis.get(emoji_name, emoji_fallback).mention();
+                    format!("{emoji_mention}  {legality_type}  —  {legality_label}")
                 })
                 .join("\n");
 
-                let mut prices = vec![];
-                if let Some(usd) = &result.prices.usd {
-                    prices.push(format!("${}", usd.commas()));
-                }
-                if let Some(usd_foil) = &result.prices.usd_foil {
-                    prices.push(format!("${} (Foil)", usd_foil.commas()));
-                }
-                if let Some(usd_etched) = &result.prices.usd_etched {
-                    prices.push(format!("${} (Etched)", usd_etched.commas()));
-                }
-                if let Some(eur) = &result.prices.eur {
-                    prices.push(format!("€{}", eur.commas()));
-                }
-                if let Some(eur_foil) = &result.prices.eur_foil {
-                    prices.push(format!("€{} (Foil)", eur_foil.commas()));
-                }
-                if let Some(tix) = &result.prices.tix {
-                    prices.push(format!("{} TIX", tix.commas()));
-                }
+                let mut prices = [
+                    result.prices.usd.as_ref().map(|usd| format!("${}", usd.commas())),
+                    result.prices.usd_foil.as_ref().map(|usd_foil| format!("${} (Foil)", usd_foil.commas())),
+                    result.prices.usd_etched.as_ref().map(|usd_etched| format!("${} (Etched)", usd_etched.commas())),
+                    result.prices.eur.as_ref().map(|eur| format!("€{}", eur.commas())),
+                    result.prices.eur_foil.as_ref().map(|eur_foil| format!("€{} (Foil)", eur_foil.commas())),
+                    result.prices.tix.as_ref().map(|tix| format!("{} TIX", tix.commas())),
+                ]
+                .into_iter()
+                .flatten()
+                .peekable();
 
                 let mut container = Container::new().set_accent_color(PRIMARY_EMBED_COLOR).unwrap_or_default();
 
@@ -244,12 +236,9 @@ impl ScryfallQuery {
                 if let Some(purchase_uris) = &result.purchase_uris {
                     let mut overflow_menu = OverflowMenu::new();
 
-                    if !prices.is_empty() {
-                        let menu_action_items = prices
-                            .iter()
-                            .enumerate()
-                            .map(|(index, price)| MenuActionItem::new(price).set_id("scryfall", index).set_disabled(true))
-                            .collect();
+                    if prices.peek().is_some() {
+                        let menu_action_items =
+                            prices.map(|price| MenuActionItem::new(&price).set_id("scryfall", price).set_disabled(true)).collect();
                         let overflow_menu_group = OverflowMenuGroup::new().set_items(menu_action_items);
                         overflow_menu = overflow_menu.add_group(overflow_menu_group);
                     }
